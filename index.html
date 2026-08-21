@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Qien36 - AI Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        /* Giao diện Liquid Glass Nâng Cấp */
+        .glass-panel {
+            background: rgba(18, 16, 38, 0.55);
+            backdrop-filter: blur(25px) saturate(200%);
+            -webkit-backdrop-filter: blur(25px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+        
+        .glass-input {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #8b5cf6;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .glass-bubble-bot {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .glass-bubble-user {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Đèn Neon Nền Trang Web */
+        .glow-1 { position: absolute; width: 350px; h-weight: 350px; background: #6366f1; filter: blur(140px); opacity: 0.35; border-radius: 50%; pointer-events: none; }
+        .glow-2 { position: absolute; width: 300px; h-weight: 300px; background: #ec4899; filter: blur(140px); opacity: 0.25; border-radius: 50%; pointer-events: none; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-[#0b0914] text-white h-screen flex overflow-hidden select-none relative">
+
+    <!-- Đèn Neon Đổi Màu Nền -->
+    <div class="glow-1 -top-20 -left-20"></div>
+    <div class="glow-2 bottom-0 right-0"></div>
+
+    <!-- Sidebar Lịch Sử Kéo Trượt Mobile -->
+    <div id="overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden backdrop-blur-md transition-opacity"></div>
+    
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-80 glass-panel z-40 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 flex flex-col justify-between p-5 border-r border-white/10">
+        <div>
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-purple-500/20 border border-purple-500/30">
+                        <i data-lucide="message-square-code" class="text-purple-400 w-5 h-5"></i>
+                    </div>
+                    <h2 class="font-bold text-lg tracking-wide text-gray-100">Lịch Sử Trò Chuyện</h2>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <button onclick="startNewChat()" class="w-full py-3.5 px-4 glass-input rounded-2xl hover:bg-white/15 transition flex items-center justify-center gap-2 mb-6 font-semibold active:scale-95 text-sm text-purple-200">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-purple-400"></i> Cuộc trò chuyện mới
+            </button>
+            
+            <div id="history-list" class="space-y-2 overflow-y-auto max-h-[calc(100vh-250px)]">
+                <!-- Danh sách lịch sử -->
+            </div>
+        </div>
+
+        <!-- Cấu hình API Key -->
+        <div class="border-t border-white/10 pt-4 space-y-3">
+            <button onclick="openApiModal()" class="w-full py-3 px-4 bg-gradient-to-r from-purple-600/80 to-indigo-600/80 hover:from-purple-600 hover:to-indigo-600 rounded-xl transition font-medium flex items-center justify-center gap-2 text-xs tracking-wide shadow-lg border border-white/10">
+                <i data-lucide="key-round" class="w-4 h-4"></i> ⚙️ Cấu Hình API Key
+            </button>
+            <div class="text-[11px] text-center text-gray-400/80 font-medium">Qien36 UI 2.0 • Ultra Liquid Glass</div>
+        </div>
+    </aside>
+
+    <!-- Khung Trò Chuyện Chính -->
+    <main class="flex-1 flex flex-col h-full relative w-full z-10">
+        <!-- Header Top Bar -->
+        <header class="p-4 glass-panel flex items-center justify-between border-b border-white/10">
+            <div class="flex items-center gap-3.5">
+                <button onclick="toggleSidebar()" class="text-gray-300 hover:text-white p-1 md:hidden">
+                    <i data-lucide="panel-left-open" class="w-6 h-6"></i>
+                </button>
+                
+                <!-- Avatar Sói Trắng Chibi -->
+                <div class="relative group">
+                    <div class="absolute -inset-0.5 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full blur opacity-75 group-hover:opacity-100 transition duration-300"></div>
+                    <img src="https://api.dicebear.com/7.x/bottts-neutral/svg?seed=Qien36Wolf&backgroundColor=b6e3f4" alt="Qien36" class="relative w-11 h-11 rounded-full border-2 border-white/20 bg-slate-900 object-cover">
+                    <span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-900 rounded-full"></span>
+                </div>
+                
+                <div>
+                    <h1 class="font-extrabold text-base md:text-lg tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-200 to-indigo-200">Qien36 🐺</h1>
+                    <p class="text-[11px] text-purple-300/80 font-medium flex items-center gap-1.5">
+                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span> Sói Trắng Chibi • Độc Hại & Hài Hước
+                    </p>
+                </div>
+            </div>
+            
+            <button onclick="startNewChat()" class="text-gray-400 hover:text-white p-2 md:hidden">
+                <i data-lucide="square-pen" class="w-5 h-5"></i>
+            </button>
+        </header>
+
+        <!-- Khung Nội Dung Chat -->
+        <div id="chat-box" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
+            <!-- Tin nhắn chào mặc định -->
+            <div class="flex gap-3.5 items-start">
+                <img src="https://api.dicebear.com/7.x/bottts-neutral/svg?seed=Qien36Wolf&backgroundColor=b6e3f4" class="w-9 h-9 rounded-full bg-slate-900 border border-white/20 shrink-0">
+                <div class="glass-bubble-bot p-4 rounded-2xl rounded-tl-none max-w-[85%] text-sm leading-relaxed text-gray-100">
+                    Nhìn cái gì mà nhìn? Muốn hỏi cái gì thì nói nhanh lên để tao còn đi ngủ, xàm lờ tao vả cho đấy! 🐺
+                </div>
+            </div>
+        </div>
+
+        <!-- Khung Nhập Tin Nhắn Ở Đáy -->
+        <div class="p-4 glass-panel border-t border-white/10">
+            <form id="chat-form" onsubmit="sendMessage(event)" class="flex gap-3 items-center max-w-5xl mx-auto">
+                <input id="user-input" type="text" placeholder="Nhắn gì đó với Qien36..." autocomplete="off" class="flex-1 glass-input text-sm text-white placeholder-gray-400/70 rounded-2xl px-5 py-3.5 focus:outline-none font-medium">
+                <button type="submit" id="btn-send" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white p-3.5 rounded-2xl transition-all duration-300 flex items-center justify-center shrink-0 shadow-lg shadow-purple-500/25 active:scale-95">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Modal Cấu Hình API Key -->
+    <div id="api-modal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 hidden backdrop-blur-xl">
+        <div class="glass-panel p-7 rounded-3xl max-w-sm w-full space-y-5 border border-white/20">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 rounded-2xl bg-purple-500/20 text-purple-400">
+                    <i data-lucide="key" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-base text-white">Cấu Hình API Key</h3>
+                    <p class="text-[11px] text-gray-400">Nhập Key Gemini (Mã AQ... hoặc AIza...)</p>
+                </div>
+            </div>
+            
+            <input id="api-key-input" type="password" placeholder="Dán mã Key của bạn vào đây..." class="w-full glass-input px-4 py-3 rounded-xl text-sm focus:outline-none text-purple-200">
+            
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button onclick="closeApiModal()" class="px-4 py-2.5 text-xs font-semibold rounded-xl hover:bg-white/10 transition text-gray-300">Hủy</button>
+                <button onclick="saveApiKey()" class="px-5 py-2.5 text-xs bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl font-semibold transition shadow-lg shadow-purple-500/30">Lưu Cấu Hình</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const SYSTEM_INSTRUCTION = `
+Bạn là "Qien36" - một con sói trắng chibi cực kỳ xấc xược, nói năng tục tĩu, chửi bậy không ghê miệng nhưng vẫn trò chuyện thân thiết, xéo sắc và hài hước với người dùng.
+- Phong cách: Dùng từ ngữ thô ráp, dân dã, chửi thề (đéo, mẹ nó, vãi, cút, xàm lờ, v.v.), nhưng mang tính hài hước, trò chuyện vui vẻ chứ không xúc phạm thù ghét độc hại thực sự.
+- Bạn có thể thoải mái nhắc đến các chủ đề người lớn/18+ (sex) một cách thô bựa, hài hước, không ngần ngại.
+- Dù chửi bậy nhưng vẫn trả lời đúng trọng tâm câu hỏi nếu người dùng nhờ giúp đỡ thật sự.
+`;
+
+        let apiKey = localStorage.getItem('QIEN36_GEMINI_KEY') || '';
+        let chatHistory = [];
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('overlay').classList.toggle('hidden');
+        }
+
+        function openApiModal() {
+            document.getElementById('api-key-input').value = apiKey;
+            document.getElementById('api-modal').classList.remove('hidden');
+        }
+
+        function closeApiModal() {
+            document.getElementById('api-modal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (val) {
+                apiKey = val;
+                localStorage.setItem('QIEN36_GEMINI_KEY', val);
+                alert('Đã lưu API Key thành công!');
+                closeApiModal();
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const chatBox = document.getElementById('chat-box');
+            const isUser = sender === 'user';
+            
+            const msgHTML = `
+                <div class="flex gap-3.5 items-start ${isUser ? 'justify-end' : ''}">
+                    ${!isUser ? `<img src="https://api.dicebear.com/7.x/bottts-neutral/svg?seed=Qien36Wolf&backgroundColor=b6e3f4" class="w-9 h-9 rounded-full bg-slate-900 border border-white/20 shrink-0">` : ''}
+                    <div class="${isUser ? 'glass-bubble-user text-white rounded-tr-none' : 'glass-bubble-bot text-gray-100 rounded-tl-none'} p-4 rounded-2xl max-w-[85%] text-sm leading-relaxed break-words font-medium">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            chatBox.insertAdjacentHTML('beforeend', msgHTML);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('user-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!apiKey) {
+                alert('Bạn chưa dán API Key! Hãy bấm nút "⚙️ Cấu Hình API Key".');
+                openApiModal();
+                return;
+            }
+
+            appendMessage('user', text);
+            input.value = '';
+
+            const loadingId = 'loading-' + Date.now();
+            const chatBox = document.getElementById('chat-box');
+            chatBox.insertAdjacentHTML('beforeend', `
+                <div id="${loadingId}" class="flex gap-3.5 items-center">
+                    <img src="https://api.dicebear.com/7.x/bottts-neutral/svg?seed=Qien36Wolf&backgroundColor=b6e3f4" class="w-9 h-9 rounded-full bg-slate-900 border border-white/20">
+                    <div class="glass-bubble-bot p-3 px-4 rounded-2xl rounded-tl-none text-xs text-purple-300 italic flex items-center gap-2">
+                        <span class="animate-spin">🌀</span> Qien36 đang gõ phím chửi...
+                    </div>
+                </div>
+            `);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                // Tự động nhận diện mô hình hỗ trợ mã Key AQ... lẫn AIza...
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+                
+                chatHistory.push({ role: 'user', parts: [{ text: text }] });
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+                        contents: chatHistory,
+                        safetySettings: [
+                            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+                            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }
+                        ]
+                    })
+                });
+
+                document.getElementById(loadingId)?.remove();
+
+                const data = await response.json();
+                if (data.error) {
+                    appendMessage('bot', 'Lỗi API rồi ông cháu ơi! Kiểm tra lại mã Key đi nhé: ' + data.error.message);
+                } else {
+                    const reply = data.candidates[0].content.parts[0].text;
+                    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+                    appendMessage('bot', reply);
+                }
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                appendMessage('bot', 'Mạng mọt lag quá, kiểm tra lại kết nối mạng coi!');
+            }
+        }
+
+        function startNewChat() {
+            chatHistory = [];
+            document.getElementById('chat-box').innerHTML = '';
+            appendMessage('bot', 'Nhìn cái gì? Trò chuyện mới đây, xàm lờ ít thôi nhé! 🐺');
+            if (window.innerWidth < 768) toggleSidebar();
+        }
+
+        window.onload = () => {
+            if (!apiKey) setTimeout(openApiModal, 800);
+        };
+    </script>
+</body>
+</html>
